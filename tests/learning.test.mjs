@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {lessons} from '../site/core.mjs';
+import {starterPath,validatePath,learningPlan,nextLesson} from '../site/learning.mjs';
+const ids=lessons.map(l=>l.id);
+test('starter path contains every available lesson',()=>assert.equal(validatePath(starterPath,ids),true));
+test('recommend first and next lesson',()=>{assert.equal(nextLesson([]),'C02-01');assert.equal(nextLesson(['C02-01']),'C07-01');assert.equal(nextLesson(ids),null);});
+test('out of order practice does not hide prerequisites',()=>{assert.equal(nextLesson(['C11-01','unknown']),'C02-01');assert.deepEqual(learningPlan(['C11-01']).at(-1),{id:'C11-01',complete:true,missing:['C13-01']});});
+test('reject unknown prerequisites',()=>assert.throws(()=>validatePath([{id:'a',requires:['b']}],['a']),/Unknown/));
+test('reject cycles and self dependencies',()=>{assert.throws(()=>validatePath([{id:'a',requires:['b']},{id:'b',requires:['a']}],['a','b']),/cycle/);assert.throws(()=>validatePath([{id:'a',requires:['a']}],['a']),/cycle/);});
+test('reject duplicate or missing path entries',()=>{assert.throws(()=>validatePath([{id:'a',requires:[]},{id:'a',requires:[]}],['a']),/duplicate/);assert.throws(()=>validatePath([],['a']),/Missing/);assert.throws(()=>validatePath([{id:'a',requires:['a','a']}],['a']),/Duplicate/);});
