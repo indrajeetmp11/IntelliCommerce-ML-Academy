@@ -1,0 +1,14 @@
+begin;
+create table public.profiles (user_id uuid primary key references auth.users(id) on delete cascade, display_name text not null default '' check (char_length(display_name)<=80));
+create table public.lesson_progress (user_id uuid references auth.users(id) on delete cascade, lesson_id text not null check (lesson_id ~ '^C[0-9]{2}-[0-9]{2}$'), primary key(user_id,lesson_id));
+create table public.user_roles (user_id uuid primary key references auth.users(id) on delete cascade, role text not null check(role in ('student','instructor','reviewer','admin')));
+alter table public.profiles enable row level security;
+alter table public.lesson_progress enable row level security;
+alter table public.user_roles enable row level security;
+revoke all on public.profiles,public.lesson_progress,public.user_roles from anon,authenticated;
+grant select,insert,update,delete on public.profiles,public.lesson_progress to authenticated;
+grant select on public.user_roles to authenticated;
+create policy own_profile on public.profiles for all to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
+create policy own_progress on public.lesson_progress for all to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
+create policy own_role on public.user_roles for select to authenticated using ((select auth.uid())=user_id);
+commit;

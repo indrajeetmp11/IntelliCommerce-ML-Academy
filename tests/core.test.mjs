@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {courses,levels,lessons,descent,filterCourses,parseProgress} from '../site/core.mjs';import {connect,login} from '../site/auth.mjs';
+test('36 courses and 720 planned topics',()=>{assert.equal(courses.length,36);assert.equal(courses.reduce((s,c)=>s+c.planned,0),720);assert.equal(new Set(courses.map(c=>c.id)).size,36);assert.equal(levels.length,6);});
+test('lesson IDs and answers are valid',()=>{assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);for(const l of lessons){assert.ok(courses.some(c=>c.id===l.course));assert.ok(l.id.startsWith(l.course+'-'));assert.ok(l.options[l.answer]);}});
+test('descent exact first step',()=>assert.deepEqual(descent(.1,1),[0,.6000000000000001]));
+test('descent converges',()=>assert.ok(Math.abs(descent(.15,50).at(-1)-3)<1e-6));
+test('descent validates input',()=>{for(const [r,s] of [[0,1],[1,1],[NaN,1],[.1,-1],[.1,101],[.1,1.5]])assert.throws(()=>descent(r,s),RangeError);});
+test('catalog filters',()=>{assert.equal(filterCourses('',0).length,6);assert.equal(filterCourses('gradient descent')[0].id,'C11');assert.equal(filterCourses('not found').length,0);});
+test('progress handles invalid storage',()=>{assert.deepEqual([...parseProgress('{')],[]);assert.deepEqual([...parseProgress('["C02-01","fake","C02-01"]')],['C02-01']);});
+test('guest mode avoids loading external SDK',async()=>assert.equal(await connect({},()=>{throw Error('must not load')}),null));
+test('invalid config fails closed',async()=>{await assert.rejects(connect({supabaseUrl:'https://evil.example',publishableKey:'sb_publishable_x'}));await assert.rejects(connect({supabaseUrl:'https://x.supabase.co',publishableKey:'secret'}));});
+test('valid config invokes SDK with PKCE',async()=>{let args;const c=await connect({supabaseUrl:'https://test.supabase.co',publishableKey:'sb_publishable_demo'},async()=>({createClient:(...a)=>{args=a;return 'client'}}));assert.equal(c,'client');assert.equal(args[2].auth.flowType,'pkce');});
+test('OAuth adapter uses allowed providers',async()=>{const c={auth:{signInWithOAuth:x=>x}};assert.equal(login(c,'google','https://example.org').provider,'google');assert.throws(()=>login(c,'bad','https://example.org'));});

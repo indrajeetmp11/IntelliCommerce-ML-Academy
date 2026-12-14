@@ -1,0 +1,18 @@
+export const levels = ['Programming and data','Mathematics','Classical ML','Advanced core ML','Specialized ML','Research and production'];
+const groups = [
+['Computer science','Python programming','Scientific computing','SQL and data engineering','Exploratory data analysis','Data visualization'],
+['Linear algebra','Calculus','Probability','Statistics and inference','Numerical optimization','Information theory'],
+['ML fundamentals','Regression and GLMs','Classification','Trees and ensembles','Clustering and density','Features and dimensionality reduction'],
+['Statistical learning theory','Bayesian ML','Probabilistic graphical models','Evaluation and uncertainty','Anomaly and association mining','Time series and survival'],
+['Recommendation and ranking','Causal inference','Graph ML','Reinforcement learning and bandits','Neural networks','Computer vision and sequence learning'],
+['Representation and adaptive learning','Generative ML','Structured-data foundation models','Responsible and secure ML','MLOps','Research methodology']];
+export const courses=groups.flatMap((g,l)=>g.map((title,i)=>({id:`C${String(l*6+i+1).padStart(2,'0')}`,title,level:l,planned:20})));
+export const lessons=[
+{id:'C02-01',course:'C02',title:'Variables and arithmetic',text:'A variable is a name bound to a value. Multiplication computes a transaction total from quantity and unit price.',example:'quantity = 3\nprice = 20\nprint(quantity * price) # 60',question:'What is the total for 4 units at 15 each?',options:['19','60','45'],answer:1,why:'Multiply quantity by unit price: 4 x 15 = 60.'},
+{id:'C07-01',course:'C07',title:'Vectors and dot products',text:'A vector stores ordered values. A dot product multiplies corresponding entries and adds them. It combines features with model weights.',example:'x = [2, 3]\nw = [4, 5]\nprint(sum(a*b for a,b in zip(x,w))) # 23',question:'What is the dot product of [1, 2] and [3, 4]?',options:['10','11','14'],answer:1,why:'1 x 3 + 2 x 4 = 11.'},
+{id:'C13-01',course:'C13',title:'Features, targets and predictions',text:'Features are information available before prediction. A target is the outcome to predict. Fit on training examples and evaluate on separate data.',example:'visitors = [100, 200, 300]\norders = [10, 20, 30]\nw = sum(x*y for x,y in zip(visitors,orders))/sum(x*x for x in visitors)\nprint(w*400) # 40.0',question:'Which data should be held back for final evaluation?',options:['Training data','Test data','All data used for tuning'],answer:1,why:'A held-out test set estimates performance on unseen data.'},
+{id:'C11-01',course:'C11',title:'Gradient descent',text:'Gradient descent updates a parameter in the direction opposite the derivative. For L(w) = (w - 3)^2, the derivative is 2(w - 3).',example:'w = 0\nfor _ in range(8):\n    w -= 0.15 * 2 * (w - 3)\nprint(w)',question:'For w = 0 and learning rate 0.1, what is the next weight?',options:['-0.6','0.6','3'],answer:1,why:'0 - 0.1 x 2 x (0 - 3) = 0.6.',lab:true}];
+export const lessonIds=new Set(lessons.map(l=>l.id));
+export function descent(rate,steps){if(!Number.isFinite(rate)||rate<=0||rate>=1||!Number.isInteger(steps)||steps<0||steps>100)throw new RangeError('Invalid parameters');const points=[0];for(let i=0;i<steps;i++)points.push(points.at(-1)-rate*2*(points.at(-1)-3));return points;}
+export function filterCourses(query='',level='all'){const q=query.trim().toLowerCase();return courses.filter(c=>(level==='all'||String(c.level)===String(level))&&`${c.title} ${levels[c.level]} ${lessons.filter(l=>l.course===c.id).map(l=>l.title).join(' ')}`.toLowerCase().includes(q));}
+export function parseProgress(raw){try{const x=JSON.parse(raw);return new Set(Array.isArray(x)?x.filter(id=>lessonIds.has(id)):[]);}catch{return new Set();}}
